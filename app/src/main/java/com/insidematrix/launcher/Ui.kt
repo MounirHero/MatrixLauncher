@@ -64,10 +64,14 @@ fun Activity.fullScreen() {
 object HeadUnit {
     private val VENDORS = listOf("com.syu.ms", "android.microntek.mtcser", "com.microntek.controlinfo", "com.ts.MainUI", "com.hzbhd.service.bluetooth", "com.nwd.android.setting")
 
+    /** The Qianfeng K706 family, whose own projection app shows it needs the hotspot rather than Wi-Fi Direct. */
+    fun k706(context: Context) = listOf(android.os.Build.MODEL, android.os.Build.DEVICE, android.os.Build.PRODUCT, android.os.Build.DISPLAY).any { b -> "k706" in b.lowercase() || Regex("qf00\\d").containsMatchIn(b.lowercase()) } ||
+        try { context.packageManager.getPackageInfo("com.qf.carsettings", 0); true } catch (e: Exception) { false }
+
     fun detected(context: Context): Boolean {
         val pm = context.packageManager
         val ui = context.getSystemService(Context.UI_MODE_SERVICE) as android.app.UiModeManager
-        return pm.hasSystemFeature("android.hardware.type.automotive") ||
+        return k706(context) || pm.hasSystemFeature("android.hardware.type.automotive") ||
             ui.currentModeType == Configuration.UI_MODE_TYPE_CAR ||
             VENDORS.any { try { pm.getPackageInfo(it, 0); true } catch (e: Exception) { false } }
     }

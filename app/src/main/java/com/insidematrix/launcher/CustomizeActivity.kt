@@ -17,6 +17,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.andrerinas.openheadunit.App
+import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.NativeStrategy
 import com.andrerinas.openheadunit.location.SpeedVolumePolicy
 import com.andrerinas.openheadunit.main.SettingsActivity
 import kotlinx.coroutines.launch
@@ -181,6 +182,23 @@ class CustomizeActivity : AppCompatActivity() {
         options("Wi-Fi dell’autoradio durante il collegamento", arrayOf(0, 1, 2), s.stationStandDownMode, { listOf("Automatico", "Sempre scollegato", "Sempre attivo")[it] }) { s.stationStandDownMode = it }
         note("“Sempre scollegato” può velocizzare l’aggancio, perché la radio non deve tenere due reti insieme.")
 
+        val hot = s.nativeApStrategy == NativeStrategy.HOTSPOT
+        if (HeadUnit.k706(this) || prefs.k706) {
+            title("Autoradio K706")
+            val on = hot && s.autoEnableHotspot
+            wide(if (on) "Togli il profilo K706" else "Applica il profilo K706") {
+                prefs.k706 = !on; s.nativeApStrategy = if (on) NativeStrategy.WIFI_DIRECT else NativeStrategy.HOTSPOT; s.autoEnableHotspot = !on
+                if (!on) { s.resolutionId = 2; s.fpsLimit = 30; s.videoCodec = "H.264"; s.viewMode = Receiver.ViewMode.SURFACE }
+                draw()
+            }
+            note("Hotspot dell’autoradio al posto del Wi-Fi Direct, 720p a 30 fotogrammi, H.264: è la configurazione già provata su una radio uguale. Dopo il cambio, sul telefono dimentica l’auto e ricollegala.")
+            if (on) {
+                if (!Settings.System.canWrite(this)) wide("Consenti di accendere l’hotspot") { open(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:$packageName"))) }
+                wide("Apri le impostazioni dell’auto") { open(packageManager.getLaunchIntentForPackage("com.qf.carsettings") ?: Intent(Settings.ACTION_SETTINGS)) }
+                note("Da fare una volta: in Factory, password 8888, voce 45 “Backend whitelist”, attiva Matrix Launcher, altrimenti la radio lo chiude quando non è sullo schermo. In Batteria, “Auto launch management”, consenti le due voci. Disattiva ZLink.")
+            }
+        } else toggle("La mia autoradio è una K706", false) { prefs.k706 = it }
+
         val now = Triple(s.resolutionId, s.fpsLimit, s.videoCodec)
         val sets = listOf("Più fluido" to Triple(2, 60, "H.264"), "Equilibrato" to Triple(0, 60, "Auto"), "Massima qualità" to Triple(3, 60, "H.265"))
         options("Profilo video", sets.toTypedArray(), sets.firstOrNull { it.second == now }, { it.first }) { s.resolutionId = it.second.first; s.fpsLimit = it.second.second; s.videoCodec = it.second.third }
@@ -212,7 +230,7 @@ class CustomizeActivity : AppCompatActivity() {
 
         title("Telecamere")
         wide("Telecamere e calibrazione 360") { open(Intent(this, CamerasActivity::class.java)) }
-        note("Prima controlla se Android vede le tue telecamere. Se il 360 passa da un modulo separato, si può usare solo l’app del produttore.")
+        note("Bastano quattro quadrati a terra: li trova da solo e calibra le quattro telecamere insieme. Con la demo la provi anche senza auto.")
 
         title("Comandi al volante")
         val on = Keys.enabled(this)

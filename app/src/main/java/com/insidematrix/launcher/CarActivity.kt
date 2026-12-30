@@ -198,9 +198,10 @@ class CarActivity : AppCompatActivity() {
         val r = row()
         ObdLink.values().forEach { k -> r.addView(chip(k.title, k == prefs.obd) { choose(k) }, lp(-2, dp(60)).apply { marginEnd = dp(10) }) }
         strip(r)
+        if (prefs.obd != ObdLink.WIFI) { wide("Trova l’adattatore Bluetooth da solo") { with { pick(true) } }; line("Per VGate e simili: elenca gli abbinati e quelli vicini, e sceglie il tipo giusto. Quadro acceso.") }
         when (prefs.obd) {
             ObdLink.BLUETOOTH, ObdLink.BLE -> {
-                wide(if (prefs.obdMac.isEmpty()) "Scegli l’adattatore" else "Adattatore: ${nameOf(prefs.obdMac)}") { with { pick() } }
+                if (prefs.obdMac.isNotEmpty()) wide("Adattatore: ${nameOf(prefs.obdMac)}") { with { pick() } }
                 line(if (prefs.obd == ObdLink.BLE) "Accendi il quadro e cerca: non serve abbinarlo prima." else "Prima abbinalo dalle impostazioni Bluetooth di Android. Il PIN è quasi sempre 1234 o 0000. Se l’autoradio usa un Bluetooth tutto suo e non lo trova, prendi un adattatore Wi-Fi.")
                 if (prefs.obd == ObdLink.BLUETOOTH) wide("Apri impostazioni Bluetooth") { try { startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) } catch (e: Exception) { toast("Aprile dalle impostazioni dell’autoradio") } }
             }
@@ -230,7 +231,7 @@ class CarActivity : AppCompatActivity() {
     }
 
     private fun with(f: () -> Unit) {
-        val need = when { Build.VERSION.SDK_INT >= 31 -> listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN); prefs.obd == ObdLink.BLE -> listOf(Manifest.permission.ACCESS_FINE_LOCATION); else -> emptyList() }
+        val need = when { Build.VERSION.SDK_INT >= 31 -> listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN); prefs.obd != ObdLink.BLUETOOTH -> listOf(Manifest.permission.ACCESS_FINE_LOCATION); else -> emptyList() }
             .filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
         after = f; if (need.isEmpty()) f() else ask.launch(need.toTypedArray())
     }
@@ -241,21 +242,22 @@ class CarActivity : AppCompatActivity() {
     private fun nameOf(mac: String) = try { bluetooth()?.getRemoteDevice(mac)?.name } catch (e: Exception) { null } ?: mac
 
     @SuppressLint("MissingPermission")
-    private fun pick() {
+    private fun pick(any: Boolean = false) {
         val a = bluetooth()
         if (a?.isEnabled != true) { toast("Il Bluetooth di Android è spento o assente"); return }
         val found = ArrayList<BluetoothDevice>()
         val names = ArrayAdapter<String>(this, android.R.layout.simple_list_item_1)
         fun add(d: BluetoothDevice) { if (found.none { it.address == d.address }) { found += d; names.add((d.name ?: "Senza nome") + "\n" + d.address) } }
-        val likely = listOf("obd", "elm", "vgate", "icar", "viecar", "v-link", "vlink", "carista", "konnwei", "link")
+        val likely = listOf("obd", "elm", "vgate", "icar", "viecar", "v-link", "vlink", "carista", "konnwei", "link", "ios-", "android-v")
         fun rank(d: BluetoothDevice) = if (likely.any { it in (d.name ?: "").lowercase() }) 0 else 1
         a.bondedDevices.orEmpty().sortedBy(::rank).forEach(::add)
         val scan = object : ScanCallback() { override fun onScanResult(t: Int, r: ScanResult) { runOnUiThread { try { if (r.device.name != null) add(r.device) } catch (e: SecurityException) { } } } }
-        val ble = prefs.obd == ObdLink.BLE
+        val ble = any || prefs.obd == ObdLink.BLE
         if (!ble && found.isEmpty()) { toast("Nessun dispositivo abbinato. Abbina prima l’adattatore"); return }
         if (ble) try { a.bluetoothLeScanner?.startScan(scan) } catch (e: Exception) { }
         AlertDialog.Builder(this).setTitle(if (ble) "Cerco adattatori vicini…" else "Dispositivi abbinati")
-            .setAdapter(names) { _, i -> prefs.obdMac = found[i].address; prefs.obdProtocol = 0; Obd.restart(this); draw() }
+            .setAdapter(names) { _, i -> val d = found[i]; if (any) prefs.obd = when (d.type) { BluetoothDevice.DEVICE_TYPE_LE -> ObdLink.BLE; BluetoothDevice.DEVICE_TYPE_CLASSIC -> ObdLink.BLUETOOTH; else -> if (d.bondState == BluetoothDevice.BOND_BONDED) ObdLink.BLUETOOTH else ObdLink.BLE }
+                prefs.obdMac = d.address; prefs.obdProtocol = 0; Obd.restart(this); draw() }
             .setNegativeButton("Annulla", null)
             .setOnDismissListener { if (ble) try { a.bluetoothLeScanner?.stopScan(scan) } catch (e: Exception) { } }.show()
     }

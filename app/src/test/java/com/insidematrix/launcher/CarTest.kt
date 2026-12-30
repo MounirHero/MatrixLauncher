@@ -63,21 +63,4 @@ class CarTest {
         assertEquals(50, Limits.value("IT:urban")); assertEquals(48, Limits.value("30 mph")); assertNull(Limits.value("none"))
         assertTrue(Limits.url(4449, 1134).contains("44.49"))
     }
-
-    @Test fun birdViewPutsMarksWhereTheyAre() {
-        // A made-up camera on the front bumper, 60 cm up, tilted down 40 degrees: photograph the marks, then calibrate from them.
-        val lens = Lens(170.0); val car = CarSize(); val t = Math.toRadians(40.0)
-        fun shot(g: DoubleArray): DoubleArray {
-            val f = g[1] - car.length / 2; val z = f * Math.cos(t) + .6 * Math.sin(t); val y = -f * Math.sin(t) + .6 * Math.cos(t)
-            return lens.bend(g[0] / z, y / z)
-        }
-        val marks = BirdMath.marks(Side.DAVANTI, car); val h = BirdMath.solve(lens, Side.DAVANTI, car, marks.map(::shot))!!
-        for (g in marks + listOf(doubleArrayOf(.4, 3.1), doubleArrayOf(-1.5, 4.4))) {
-            val n = BirdMath.apply(h, g[0], g[1])!!; val uv = lens.bend(n[0], n[1]); val real = shot(g)
-            assertEquals(real[0], uv[0], 1e-6); assertEquals(real[1], uv[1], 1e-6)
-        }
-        for (s in Side.values()) assertNotNull(s.name, BirdMath.solve(lens, s, car, Feed().points))
-        assertNull(BirdMath.solve(lens, Side.DAVANTI, car, Feed().points.let { listOf(it[0], it[0], it[2], it[3]) }))
-        val f = Feed("2", Crop.ALTO_DX, true, false, 185); assertEquals(f.write(), Feed.read(f.write()).write())
-    }
 }

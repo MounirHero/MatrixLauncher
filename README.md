@@ -16,7 +16,8 @@ Launcher per autoradio Android con Android Auto e CarPlay senza fili, di InsideM
 - Svolte di Android Auto nella schermata principale
 - Dati dell'auto via OBD2 (ELM327 Bluetooth, Bluetooth LE o Wi-Fi), avvisi e diagnosi con codici spiegati in italiano
 - Tasti del volante personalizzabili, anche con pressione lunga
-- Vista dall'alto con quattro telecamere e calibrazione guidata, se Android vede le telecamere
+- Vista dall'alto con quattro telecamere, se Android le vede. La calibrazione trova da sola quattro quadrati a terra, corregge gli errori di posa e dice quanto è precisa. C'è una demo per provarla senza auto
+- Profilo pronto per le autoradio K706
 - Widget delle app installate, pacchetti di icone, maschere, sfondi normali e animati
 - Android Auto wireless con collegamento automatico; CarPlay wireless con un certificato MFi proprio
 - Mappa e aggiornamenti scaricati tramite il telefono durante Android Auto

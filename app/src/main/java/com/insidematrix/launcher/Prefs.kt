@@ -111,6 +111,7 @@ class Prefs(context: Context) {
     var limitMargin: Int get() = sp.getInt("limitMargin", 5); set(v) = put("limitMargin", v)
 
     // car
+    var k706: Boolean get() = sp.getBoolean("k706", false); set(v) = put("k706", v)
     var obd: ObdLink get() = read("obd", ObdLink.SPENTO); set(v) = put("obd", v.name)
     var obdMac: String get() = sp.getString("obdMac", "")!!; set(v) = put("obdMac", v)
     var obdHost: String get() = sp.getString("obdHost", "192.168.0.10:35000")!!; set(v) = put("obdHost", v)

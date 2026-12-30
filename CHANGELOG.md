@@ -1,5 +1,13 @@
 # Novità
 
+## 0.4.0
+
+- Nuova calibrazione delle telecamere 360: ricerca automatica dei segni, calcolo delle quattro telecamere insieme, controllo della precisione, correzione con lente, ritocchi a mano, ritorno alla calibrazione precedente
+- Demo della calibrazione con telecamere simulate
+- Rapporto telecamere, con la ricerca di quelle nascoste
+- Ricerca automatica dell'adattatore OBD2 Bluetooth, classico o LE
+- Profilo Android Auto per le autoradio K706
+
 ## 0.3.0
 
 - Svolte di Android Auto nella schermata principale, con distanza, strada e ora di arrivo
