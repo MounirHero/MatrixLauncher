@@ -106,6 +106,25 @@ class Prefs(context: Context) {
     var mapZoom: Int get() = sp.getInt("mapZoom", 17); set(v) = put("mapZoom", v)
     var mapButton: Boolean get() = sp.getBoolean("mapButton", true); set(v) = put("mapButton", v)
 
+    var showLimit: Boolean get() = sp.getBoolean("showLimit", true); set(v) = put("showLimit", v)
+    /** Km/h above the road's limit that turn the speed red; -1 is off. */
+    var limitMargin: Int get() = sp.getInt("limitMargin", 5); set(v) = put("limitMargin", v)
+
+    // car
+    var obd: ObdLink get() = read("obd", ObdLink.SPENTO); set(v) = put("obd", v.name)
+    var obdMac: String get() = sp.getString("obdMac", "")!!; set(v) = put("obdMac", v)
+    var obdHost: String get() = sp.getString("obdHost", "192.168.0.10:35000")!!; set(v) = put("obdHost", v)
+    /** The bus that answered last time, tried first. */
+    var obdProtocol: Int get() = sp.getInt("sysObdProtocol", 0); set(v) = put("sysObdProtocol", v)
+    var obdSpeed: Boolean get() = sp.getBoolean("obdSpeed", false); set(v) = put("obdSpeed", v)
+    var obdShown: List<Pid>
+        get() = (sp.getString("obdShown", null) ?: "GIRI,ACQUA,SERBATOIO,CONSUMO").split(',').mapNotNull { n -> Pid.values().firstOrNull { it.name == n } }
+        set(v) = put("obdShown", v.joinToString(",") { it.name })
+    /** "keycode" or "keycode:long" to an action, see [Keys]. */
+    var keys: Map<String, String>
+        get() = sp.getString("keys", "")!!.split('\n').filter { '=' in it }.associate { it.substringBefore('=') to it.substringAfter('=') }
+        set(v) = put("keys", v.entries.joinToString("\n") { "${it.key}=${it.value}" })
+
     // phone and updates
     var autoConnect: Boolean get() = sp.getBoolean("autoConnect", true); set(v) = put("autoConnect", v)
     var aaFollow: Boolean get() = sp.getBoolean("aaFollow", true); set(v) = put("aaFollow", v)

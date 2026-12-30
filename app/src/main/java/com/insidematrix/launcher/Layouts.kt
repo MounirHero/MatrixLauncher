@@ -2,7 +2,7 @@ package com.insidematrix.launcher
 
 enum class Block(val title: String) {
     MAPPA("Mappa"), VELOCITA("Velocità"), MUSICA("Musica"), OROLOGIO("Orologio"), SVOLTA("Prossima svolta"),
-    TELEFONO("Android Auto e CarPlay"), VIAGGIO("Computer di viaggio"), BUSSOLA("Bussola"), APP("App preferite"), WIDGET("Widget")
+    TELEFONO("Android Auto e CarPlay"), VIAGGIO("Computer di viaggio"), BUSSOLA("Bussola"), AUTO("Dati dell’auto"), APP("App preferite"), WIDGET("Widget")
 }
 
 /** A block on the 24 by 12 board. */

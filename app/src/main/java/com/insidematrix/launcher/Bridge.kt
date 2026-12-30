@@ -110,6 +110,10 @@ class BridgeService : Service() {
             val n = 1L shl z.toInt().coerceAtMost(30)
             return if (z.toInt() <= 19 && x.toLong() < n && y.toLong() < n) "https://tile.openstreetmap.org/$z/$x/$y.png" else null
         }
+        ROADS.matchEntire(path)?.let { m ->
+            val (a, o) = m.destructured
+            return if (a.toInt() in -9000..8999 && o.toInt() in -18000..17999) Limits.url(a.toInt(), o.toInt()) else null
+        }
         return when (path) {
             "/update/latest" -> Updater.LATEST
             "/update/apk" -> open(URL(Updater.LATEST)).run { try { Updater.parse(inputStream.bufferedReader().readText())?.url } finally { disconnect() } }
@@ -158,6 +162,7 @@ class BridgeService : Service() {
         private const val TAG = "MatrixBridge"
         val AGENT = "MatrixLauncher/${BuildConfig.VERSION_NAME} (+https://github.com/${Updater.REPO})"
         private val TILE = Regex("/tile/(\\d{1,2})/(\\d{1,7})/(\\d{1,7})\\.png")
+        private val ROADS = Regex("/roads/(-?\\d{1,5})/(-?\\d{1,5})")
         @Volatile var running = false; private set
 
         fun start(c: Context) = try { ContextCompat.startForegroundService(c, Intent(c, BridgeService::class.java)) } catch (e: Exception) { Log.w(TAG, "start refused: ${e.message}") }

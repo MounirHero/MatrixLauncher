@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="key_service_note" translatable="false">Fa funzionare i tasti del volante anche dentro le altre app. Riceve solo i tasti premuti e non legge lo schermo.</string>
     <style name="MatrixLauncher" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowDisablePreview">true</item>

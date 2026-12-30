@@ -13,6 +13,7 @@ import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.andrerinas.openheadunit.App
@@ -24,7 +25,7 @@ import com.andrerinas.openheadunit.utils.Settings as Receiver
 class CustomizeActivity : AppCompatActivity() {
     private enum class Page(val title: String) {
         INTERFACCIA("Interfaccia"), COLORI("Colori e luce"), SFONDO("Sfondo"), ICONE("Icone e app"),
-        GUIDA("Velocità e mappa"), AUTO("Android Auto"), SISTEMA("Sistema")
+        GUIDA("Velocità e mappa"), AUTO("Android Auto"), VEICOLO("Auto e volante"), SISTEMA("Sistema")
     }
 
     private lateinit var prefs: Prefs
@@ -70,7 +71,7 @@ class CustomizeActivity : AppCompatActivity() {
         root.addView(scroll, lp(0, -1, 1f))
         when (page) {
             Page.INTERFACCIA -> face(); Page.COLORI -> tint(); Page.SFONDO -> wall(); Page.ICONE -> icon()
-            Page.GUIDA -> drive(); Page.AUTO -> auto(); Page.SISTEMA -> system()
+            Page.GUIDA -> drive(); Page.AUTO -> auto(); Page.VEICOLO -> car(); Page.SISTEMA -> system()
         }
         setContentView(root)
         scroll?.post { scroll?.scrollTo(0, y) }
@@ -159,7 +160,12 @@ class CustomizeActivity : AppCompatActivity() {
         options("Tachimetro", Gauge.values(), prefs.gauge, { it.title }) { prefs.gauge = it }
         options("Unità", arrayOf(false, true), prefs.mph, { if (it) "mph" else "km/h" }) { prefs.mph = it }
         slider("Avviso di velocità", 0, 200, prefs.alert, if (prefs.mph) " mph" else " km/h", 5, "spento") { prefs.alert = it }
-        note("Oltre questa velocità il tachimetro diventa rosso. La soglia la scegli tu: non legge i limiti della strada.")
+        note("Oltre questa velocità il tachimetro diventa rosso. La soglia la scegli tu.")
+        toggle("Limite della strada", prefs.showLimit) { prefs.showLimit = it }
+        if (prefs.showLimit) {
+            options("Tachimetro rosso oltre il limite", arrayOf(-1, 0, 5, 10), prefs.limitMargin, { if (it < 0) "Mai" else if (it == 0) "Subito" else "Di $it ${if (prefs.mph) "mph" else "km/h"}" }) { prefs.limitMargin = it }
+            note("I limiti vengono da OpenStreetMap. Dove nessuno li ha inseriti il cartello non compare, e possono essere vecchi o mancare nei cantieri: vale sempre la segnaletica sulla strada.")
+        }
         options("Orologio", ClockKind.values(), prefs.clock, { it.title }) { prefs.clock = it }
         options("Orientamento della mappa", arrayOf(false, true), prefs.mapNorth, { if (it) "Nord in alto" else "Segue la strada" }) { prefs.mapNorth = it }
         slider("Zoom della mappa", 13, 19, prefs.mapZoom, "") { prefs.mapZoom = it }
@@ -198,6 +204,58 @@ class CustomizeActivity : AppCompatActivity() {
         note("Le modifiche valgono dal prossimo collegamento.")
         wide("Tutte le opzioni del ricevitore") { open(Intent(this, SettingsActivity::class.java)) }
     }
+
+    private fun car() {
+        title("Centralina, OBD2")
+        wide(if (prefs.obd == ObdLink.SPENTO) "Collega un adattatore OBD2" else "Stato dell’auto e diagnosi") { open(Intent(this, CarActivity::class.java)) }
+        if (prefs.obd != ObdLink.SPENTO) options("Velocità del tachimetro", arrayOf(false, true), prefs.obdSpeed, { if (it) "Dalla centralina" else "Dal GPS" }) { prefs.obdSpeed = it }
+
+        title("Telecamere")
+        wide("Telecamere e calibrazione 360") { open(Intent(this, CamerasActivity::class.java)) }
+        note("Prima controlla se Android vede le tue telecamere. Se il 360 passa da un modulo separato, si può usare solo l’app del produttore.")
+
+        title("Comandi al volante")
+        val on = Keys.enabled(this)
+        if (!on) {
+            wide("Attiva i comandi in tutte le app") {
+                AlertDialog.Builder(this).setTitle("Servizio di accessibilità")
+                    .setMessage("Android lo richiede per sentire i tasti anche fuori dal launcher. Matrix Launcher riceve solo i tasti: non legge lo schermo.\n\nNella pagina che si apre scegli “Comandi al volante” e attivalo." +
+                        if (android.os.Build.VERSION.SDK_INT >= 33) "\n\nSe è bloccato: Informazioni app, menu ⋮, “Consenti impostazioni con limitazioni”." else "")
+                    .setPositiveButton("Continua") { _, _ -> open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }.setNegativeButton("Annulla", null).show()
+            }
+            note("Senza, i tasti funzionano solo quando il launcher è sullo schermo.")
+        }
+        wide("Aggiungi un tasto") { learn() }
+        prefs.keys.forEach { (id, what) ->
+            val r = row()
+            r.addView(chip("${Keys.name(id)}: ${action(what)}", false) { choose(id) }, lp(0, dp(62), 1f).apply { marginEnd = dp(10) })
+            r.addView(chip("Togli", false) { prefs.keys = prefs.keys - id; draw() }, lp(-2, dp(62)))
+            body.addView(r, lp(-1, -2).apply { bottomMargin = dp(10) })
+        }
+        note("Su alcune autoradio certi tasti non arrivano ad Android. In quel caso assegnali prima dal menu del volante del produttore, per esempio a “Avanti” o “Voce”, e poi personalizzali qui.")
+    }
+
+    private fun action(what: String) = if (what.startsWith("app|")) Apps.load(this).firstOrNull { it.component == what.substring(4) }?.label ?: "App non installata" else Keys.Act.values().firstOrNull { it.name == what }?.title ?: what
+
+    private fun learn() {
+        var heard: String? = null
+        val d = AlertDialog.Builder(this).setTitle("Premi un tasto sul volante").setMessage("Premilo una volta, oppure tienilo premuto per assegnare la pressione lunga.").setNegativeButton("Annulla", null)
+            .setOnKeyListener { _, _, e -> Keys.handle(this, e, null) }
+            .setOnDismissListener { Keys.learn = null; heard?.let(::choose) }.create()
+        Keys.learn = { code, long -> heard = Keys.id(code, long); d.dismiss() }
+        d.show()
+    }
+
+    private fun choose(id: String) {
+        val acts = Keys.Act.values()
+        AlertDialog.Builder(this).setTitle(Keys.name(id)).setItems((acts.map { it.title } + "Apri un’app…").toTypedArray()) { _, i ->
+            if (i < acts.size) { prefs.keys = prefs.keys + (id to acts[i].name); draw() }
+            else { val apps = Apps.load(this); AlertDialog.Builder(this).setTitle("Quale app?").setItems(apps.map { it.label }.toTypedArray()) { _, k -> prefs.keys = prefs.keys + (id to "app|" + apps[k].component); draw() }.show() }
+        }.setNegativeButton("Annulla", null).show()
+    }
+
+    override fun onPause() { super.onPause(); Keys.learn = null }
+    override fun onRestart() { super.onRestart(); draw() }
 
     private fun system() {
         updateCard(body, palette)

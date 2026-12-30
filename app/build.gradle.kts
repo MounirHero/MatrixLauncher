@@ -96,10 +96,10 @@ android {
         applicationId = "com.insidematrixdev.carlauncher"
         minSdk = 23
         targetSdk = 36
-        versionCode = (project.findProperty("testCode") as String?)?.toInt() ?: 2
+        versionCode = (project.findProperty("testCode") as String?)?.toInt() ?: 3
         // Only for trying the in-app update against a local server.
         buildConfigField("String", "UPDATE_URL", "\"${project.findProperty("updateUrl") ?: ""}\"")
-        versionName = (project.findProperty("testName") as String?) ?: "0.2.0"
+        versionName = (project.findProperty("testName") as String?) ?: "0.3.0"
         setProperty("archivesBaseName", "${applicationId}_${versionName}")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         multiDexEnabled = true
@@ -293,6 +293,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.6.2")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("org.mockito.kotlin:mockito-kotlin:4.1.0")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")

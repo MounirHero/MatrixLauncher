@@ -18,6 +18,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.text.format.DateFormat
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
@@ -71,6 +72,10 @@ class HomeActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
     private var phoneTitle: TextView? = null
     private var phoneAction: TextView? = null
     private var tripViews: List<TextView> = emptyList()
+    private var carViews: Map<Pid, TextView> = emptyMap()
+    private var carNote: TextView? = null
+    private var limits: Limits? = null
+    private var warning: String? = null
     private var banner: TextView? = null
     private var editing = false
     private var dirty = false
@@ -92,7 +97,7 @@ class HomeActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
         override fun run() {
             showTime()
             // A tunnel must not leave the last speed on screen.
-            if (lastFix != 0L && SystemClock.elapsedRealtime() - lastFix > 4000) { gauge?.speed = null; lastFix = 0L; kmh = 0f }
+            if (lastFix != 0L && SystemClock.elapsedRealtime() - lastFix > 4000) { if (!wheels()) gauge?.speed = null; gauge?.limit = null; lastFix = 0L; kmh = 0f }
             if (!editing && DayNight.look(prefs) != look) build()
             showLink() // CarPlay has no shared state to observe
             ui.postDelayed(this, 1000)
@@ -115,8 +120,11 @@ class HomeActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
         else ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch { NavListener.turn.collect(::showTurn) }
-                launch { App.provide(this@HomeActivity).commManager.connectionState.collect { link = it; showLink() } }
+                launch { AaTurns.turn.collect { showTurn(turn()) } }
+                launch { NavListener.turn.collect { showTurn(turn()) } }
+                launch { Obd.values.collect { showCar() } }
+                launch { Obd.state.collect { showCar() } }
+                launch { App.provide(this@HomeActivity).commManager.connectionState.collect { link = it; if (it !is CommManager.ConnectionState.TransportStarted) AaTurns.turn.value = null; showLink() } }
                 launch { Updater.state.collect(::showUpdate) }
                 launch { while (true) { withContext(Dispatchers.IO) { Bridge.probe(this@HomeActivity) }; delay(15_000) } }
                 launch { delay(8_000); while (true) { Updater.check(this@HomeActivity, false); delay(30 * 60_000L) } }
@@ -148,7 +156,11 @@ class HomeActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
         gps.start(); playing.start(); showTrack()
         ui.post(tick)
         AutoLink.arm(this)
+        Obd.start(this)
     }
+
+    /** Without the key service the launcher still answers to its keys while it is on screen. */
+    override fun dispatchKeyEvent(e: KeyEvent) = !Keys.enabled(this) && Keys.handle(this, e, null) || super.dispatchKeyEvent(e)
 
     override fun onStop() {
         super.onStop()
@@ -184,7 +196,7 @@ class HomeActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
         map?.let { if (started) it.stop(); it.destroy() }; map = null
         wallpaper?.pause(); wallpaper = null
         gauge = null; compass = null; analog = null; clock = null; date = null; trackTitle = null; trackArtist = null; trackArt = null
-        playButton = null; turnBox = null; phoneTitle = null; phoneAction = null; tripViews = emptyList(); banner = null
+        playButton = null; turnBox = null; phoneTitle = null; phoneAction = null; tripViews = emptyList(); carViews = emptyMap(); carNote = null; banner = null
 
         val system = prefs.wall == Wall.SISTEMA && !palette.amoled
         if (system) window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER) else window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
@@ -196,7 +208,7 @@ class HomeActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
             wallpaper = WallpaperView(this, prefs).also { root.addView(it, FrameLayout.LayoutParams(-1, -1)); it.apply() }
         val side = prefs.rail != Rail.SOTTO
         val main = LinearLayout(this).apply { orientation = if (side) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL }
-        val stage = FrameLayout(this)
+        val whole = column(); val stage = FrameLayout(this); whole.addView(stage, lp(-1, 0, 1f))
         if (prefs.mapMode == MapMode.INTERA) stage.addView(newMap(), FrameLayout.LayoutParams(-1, -1))
         val b = BoardView(this, palette); board = b
         for (s in prefs.slots()) {
@@ -212,13 +224,13 @@ class HomeActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
             gravity = Gravity.CENTER; background = box(palette.accent, 12); setPadding(dp(20), dp(10), dp(20), dp(10)); minHeight = dp(56); visibility = View.GONE
         }
         if (editing) stage.addView(editBar(), FrameLayout.LayoutParams(-1, dp(68), Gravity.TOP))
-        else stage.addView(banner, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(10) })
+        else whole.addView(banner, lp(-1, -2, 0f, dp(5))) // below the blocks, so it never hides one
         val stageLp = if (side) lp(0, -1, 1f) else lp(-1, 0, 1f)
-        if (prefs.rail == Rail.NASCOSTA) main.addView(stage, stageLp)
+        if (prefs.rail == Rail.NASCOSTA) main.addView(whole, stageLp)
         else {
             val railLp = if (side) lp(dp(88), -1) else lp(-1, dp(82))
             val rail = rail(side)
-            if (prefs.rail == Rail.SINISTRA) { main.addView(rail, railLp); main.addView(stage, stageLp) } else { main.addView(stage, stageLp); main.addView(rail, railLp) }
+            if (prefs.rail == Rail.SINISTRA) { main.addView(rail, railLp); main.addView(whole, stageLp) } else { main.addView(whole, stageLp); main.addView(rail, railLp) }
         }
         root.addView(main, FrameLayout.LayoutParams(-1, -1))
         // Hidden is one tap away: a tab on the edge brings the bar over the blocks for a few seconds.
@@ -236,7 +248,7 @@ class HomeActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
         setContentView(root)
         map?.dress(palette, look != Light.CHIARO, prefs.mapMode == MapMode.INTERA)
         if (started) map?.start() else wallpaper?.pause()
-        showTime(); showTrack(); showTurn(NavListener.turn.value); showLink(); showTrip(); showUpdate(Updater.state.value)
+        showTime(); showTrack(); showTurn(turn()); showLink(); showTrip(); showUpdate(Updater.state.value); showCar()
     }
 
     private fun newMap(): View = MapPanel.create(this).also { map = it }.view
@@ -254,7 +266,7 @@ class HomeActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
         Block.VELOCITA -> GaugeView(this).also {
             it.kind = prefs.gauge; it.unit = if (prefs.mph) "mph" else "km/h"; it.palette = palette; it.alert = prefs.alert
             if (prefs.gauge != Gauge.LANCETTA) it.background = panel(palette)
-            it.speed = null; gauge = it
+            it.margin = prefs.limitMargin; it.speed = null; gauge = it
         }
         Block.OROLOGIO -> clockBlock(px(s))
         Block.MUSICA -> music(px(s), resources.displayMetrics.widthPixels * s.w / Slot.COLS)
@@ -263,6 +275,7 @@ class HomeActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
         }
         Block.TELEFONO -> phone(px(s))
         Block.VIAGGIO -> tripBlock()
+        Block.AUTO -> carBlock()
         Block.BUSSOLA -> CompassView(this, palette).also { it.background = panel(palette); compass = it }
         Block.APP -> favourites()
         Block.WIDGET -> widget(s)
@@ -335,6 +348,21 @@ class HomeActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
         return r
     }
 
+    private fun carBlock(): View {
+        val c = column().apply { background = panel(palette); setPadding(dp(6), dp(4), dp(6), dp(4)); isFocusable = true; contentDescription = "Dati dell’auto"; setOnClickListener { open(Intent(this@HomeActivity, CarActivity::class.java)) } }
+        val r = row(); val made = LinkedHashMap<Pid, TextView>()
+        prefs.obdShown.take(4).forEach { p ->
+            val k = column().apply { gravity = Gravity.CENTER }
+            made[p] = label("–", 22f, palette.ink, true).fit(12, 40).also { k.addView(it, lp(-1, 0, 1.5f)) }
+            k.addView(label(p.short, 15f, palette.muted).fit(10, 18), lp(-1, 0, 1f))
+            r.addView(k, lp(0, -1, 1f).apply { marginStart = dp(6); marginEnd = dp(6) })
+        }
+        carViews = made
+        c.addView(r, lp(-1, 0, 1f))
+        carNote = label("", 16f, palette.muted, false, 1).apply { gravity = Gravity.CENTER; visibility = View.GONE }.also { c.addView(it, lp(-1, -2)) }
+        return c
+    }
+
     private fun favourites(): View {
         val r = row().apply { background = panel(palette); setPadding(dp(8), dp(4), dp(8), dp(4)); gravity = Gravity.CENTER }
         val list = prefs.dock.take(6)
@@ -375,6 +403,9 @@ class HomeActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
         if (prefs.mapButton) cell(glyphButton(Glyphs.MAP, "Mappa: ${prefs.mapMode.title}", Color.TRANSPARENT, palette.railInk) {
             prefs.mapMode = MapMode.values()[(prefs.mapMode.ordinal + 1) % 3]; build()
         })
+        val cams = CameraPrefs(this)
+        if (Side.values().any { cams.feed(it).id.isNotEmpty() }) cell(glyphButton(Glyphs.CAMERA, "Telecamere", Color.TRANSPARENT, palette.railInk) { open(Intent(this, CamerasActivity::class.java)) })
+        if (prefs.obd != ObdLink.SPENTO) cell(glyphButton(Glyphs.CAR, "Stato dell’auto", Color.TRANSPARENT, palette.railInk) { open(Intent(this, CarActivity::class.java)) })
         // The favourites scroll, so the fixed buttons keep their size on a low screen.
         val apps = LinearLayout(this).apply { orientation = r.orientation; gravity = Gravity.CENTER }
         prefs.dock.take(10).forEach { cell(appIcon(it), apps) }
@@ -468,12 +499,30 @@ class HomeActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
         map?.move(l)
         if (l.hasBearing() && l.speed > 1.5f) compass?.heading = l.bearing
         prefs.place.let { p -> if (p == null || kotlin.math.abs(p.first - l.latitude) + kotlin.math.abs(p.second - l.longitude) > .02) prefs.place = l.latitude to l.longitude }
+        if (prefs.showLimit) {
+            val k = (limits ?: Limits(applicationContext).also { limits = it }).at(l)
+            gauge?.limit = k?.let { if (prefs.mph) Math.round(it / 1.609344f) else it }
+        }
         if (!l.hasSpeed()) return
         lastFix = SystemClock.elapsedRealtime()
         kmh = l.speed * 3.6f
         val v = l.speed * if (prefs.mph) 2.23694f else 3.6f
-        gauge?.speed = if (v < 2f) 0f else v // GPS drift while parked
+        if (!wheels()) gauge?.speed = if (v < 2f) 0f else v // GPS drift while parked
         trip.add(l); showTrip()
+    }
+
+    private fun turn() = AaTurns.turn.value ?: NavListener.turn.value
+
+    /** True while the speed comes from the car itself. */
+    private fun wheels() = prefs.obdSpeed && Pid.VELOCITA in Obd.values.value
+
+    private fun showCar() {
+        val v = Obd.values.value; val live = Obd.state.value is Obd.State.Live
+        if (prefs.obdSpeed) v[Pid.VELOCITA]?.let { gauge?.speed = it * if (prefs.mph) .621371f else 1f }
+        carViews.forEach { (p, t) -> val s = v[p]?.let(p::show) ?: "–"; if (t.text.toString() != s) t.text = s }
+        carNote?.let { it.visibility = if (live) View.GONE else View.VISIBLE; it.text = Obd.state.value.text }
+        val w = if (live) Obd.advice(v, Obd.battery.value, null).firstOrNull { it.urgent }?.text else null
+        if (w != warning) { warning = w; showUpdate(Updater.state.value) }
     }
 
     private fun showTime() {
@@ -514,6 +563,8 @@ class HomeActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
     @SuppressLint("SetTextI18n")
     private fun showUpdate(s: Updater.State) {
         val b = banner ?: return
+        b.maxLines = 2; b.background = box(if (warning != null) 0xFFC0232C.toInt() else palette.accent, 12); b.setTextColor(if (warning != null) -1 else palette.onAccent)
+        warning?.let { b.text = it; b.setOnClickListener { open(Intent(this, CarActivity::class.java)) }; b.visibility = View.VISIBLE; return }
         when (s) {
             is Updater.State.Downloading -> { b.text = "Scarico la versione ${s.r.version}: ${s.percent}%"; b.setOnClickListener(null) }
             is Updater.State.Ready -> {

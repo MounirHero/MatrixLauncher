@@ -15,7 +15,12 @@ class GaugeView(context: Context) : View(context) {
     private val bold get() = Themes.bold
     /** Turns the reading red above this speed; 0 is off. */
     var alert = 0
-    private val hot get() = alert > 0 && (target ?: 0f) > alert
+    /** The road's limit in the shown unit, drawn as its sign; null hides it. */
+    var limit: Int? = null
+        set(v) { if (field != v) { field = v; invalidate() } }
+    /** How far over the limit the reading turns red; -1 is never. */
+    var margin = -1
+    private val hot get() = (target ?: 0f).let { v -> alert > 0 && v > alert || margin >= 0 && limit != null && v > limit!! + margin }
     private val ink get() = if (hot) 0xFFE5333D.toInt() else palette.ink
     private val mark get() = if (hot) 0xFFE5333D.toInt() else palette.accent
     private var target: Float? = null
@@ -45,11 +50,13 @@ class GaugeView(context: Context) : View(context) {
         val label = target?.toInt()?.toString() ?: "–"
         when (kind) {
             Gauge.CIFRE -> {
-                text(c, label, w / 2, h * .42f, h * .8f, ink, w * .92f)
-                text(c, if (target == null) "GPS in attesa" else unit, w / 2, h * .89f, h * .15f, palette.muted, w * .92f)
+                val sign = limit != null
+                text(c, label, w / 2, if (sign) h * .35f else h * .42f, if (sign) h * .7f else h * .8f, ink, w * .92f)
+                text(c, if (target == null) "GPS in attesa" else unit, if (sign) w * .36f else w / 2, h * if (sign) .81f else .89f, h * .15f, palette.muted, w * if (sign) .5f else .92f)
             }
             Gauge.BARRA -> {
-                text(c, label, w / 2, h * .34f, h * .58f, ink, w * .9f)
+                if (limit == null) text(c, label, w / 2, h * .34f, h * .58f, ink, w * .9f)
+                else { val room = w - minOf(w, h) * .38f; text(c, label, w * .03f + room / 2, h * .34f, h * .58f, ink, room * .92f) }
                 val top = h * .68f; val bh = h * .1f
                 p.color = palette.track; c.drawRoundRect(RectF(w * .06f, top, w * .94f, top + bh), bh / 3, bh / 3, p)
                 p.color = mark
@@ -67,7 +74,7 @@ class GaugeView(context: Context) : View(context) {
                 text(c, unit, cx, cy + r * .5f, r * .24f, palette.muted)
             }
             Gauge.NASTRO -> {
-                text(c, label, w / 2, h * .3f, h * .52f, ink, w * .6f)
+                text(c, label, w / 2, h * .3f, h * .52f, ink, if (limit == null) w * .56f else minOf(w * .56f, w - minOf(w, h) * .6f))
                 val step = w / 60f; val base = h * .94f
                 c.save(); c.clipRect(w * .03f, h * .56f, w * .97f, h)
                 for (v in (shown - 32).toInt()..(shown + 32).toInt()) {
@@ -80,10 +87,27 @@ class GaugeView(context: Context) : View(context) {
                 }
                 c.restore()
                 p.style = Paint.Style.STROKE; p.strokeWidth = h * .025f; p.color = mark; c.drawLine(w / 2, h * .58f, w / 2, base, p)
-                text(c, unit, w * .88f, h * .34f, h * .15f, palette.muted)
+                text(c, unit, w * .88f, h * .34f, h * .15f, palette.muted, w * .18f)
             }
             Gauge.LANCETTA -> dial(c, w / 2, h / 2, minOf(w, h) / 2 - 4f, label)
         }
+        limit?.let { sign(c, it, w, h) }
+    }
+
+    /** The road sign itself: red ring, white field, black digits, in every theme. */
+    private fun sign(c: Canvas, v: Int, w: Float, h: Float) {
+        val m = minOf(w, h); val r = m * if (kind == Gauge.LANCETTA || kind == Gauge.NASTRO) .115f else .15f
+        // Each dial leaves a different corner free.
+        val right = w - r - m * .06f
+        val (x, y) = when (kind) {
+            Gauge.LANCETTA -> w / 2 to h / 2 + m * .31f
+            Gauge.CIFRE -> minOf(right, w * .8f) to h * .81f
+            Gauge.ARCO -> right to h - r - m * .05f
+            Gauge.BARRA -> right to h * .34f
+            Gauge.NASTRO -> r + m * .05f to h * .3f
+        }
+        p.style = Paint.Style.FILL; p.color = 0xFFD0101B.toInt(); c.drawCircle(x, y, r, p); p.color = -1; c.drawCircle(x, y, r * .78f, p)
+        text(c, "$v", x, y, r * .95f, 0xFF000000.toInt(), r * 1.3f)
     }
 
     private fun dial(c: Canvas, cx: Float, cy: Float, r: Float, label: String) {

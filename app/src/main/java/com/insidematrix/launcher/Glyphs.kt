@@ -16,6 +16,8 @@ object Glyphs {
     const val SETTINGS = "S M4 11h32 M4 29h32 M14 5v12 M27 23v12"
     const val MAP = "S M4 9l10-4 12 5 10-4v25l-10 4-12-5-10 4z M14 5v25 M26 10v25"
     const val PHONE = "S M11 3h18v34h-18z M17 31h6"
+    const val CAMERA = "S M4 11h7l3-5h12l3 5h7v22h-32z M20 15a7 7 0 1 0 .01 0z"
+    const val CAR = "S M4 32v-12l5-12h22l5 12v12z M4 20h32 M9 26h4 M27 26h4"
     const val USB = "S M20 37 L20 5 M14 11 L20 4 L26 11 M20 29 L10 23 L10 16 M20 25 L30 19 L30 13"
 
     fun drawable(context: Context, glyph: String, color: Int, dp: Int): BitmapDrawable {

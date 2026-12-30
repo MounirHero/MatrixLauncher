@@ -190,6 +190,7 @@ class PreviewView(context: Context, private val prefs: Prefs, private val palett
             Block.SVOLTA -> { p.strokeWidth = m * .1f; p.color = palette.onAccent; c.drawLine(r.left + m * .4f, r.bottom - m * .2f, r.left + m * .4f, cy, p); c.drawLine(r.left + m * .4f, cy, r.left + m * .75f, cy, p); bar(c, r.left + m, cy - m * .08f, (r.width() - m * 1.3f).coerceAtLeast(1f), m * .14f, palette.onAccent) }
             Block.TELEFONO -> { bar(c, r.left + m * .25f, cy - m * .07f, r.width() * .4f, m * .14f, palette.ink); p.color = palette.accent; c.drawRoundRect(RectF(r.right - r.width() * .32f, r.top + m * .2f, r.right - m * .2f, r.bottom - m * .2f), rad / 2, rad / 2, p) }
             Block.VIAGGIO -> for (i in 0..2) bar(c, r.left + r.width() * (.08f + i * .31f), cy - m * .08f, r.width() * .2f, m * .16f, if (i == 0) palette.ink else palette.muted)
+            Block.AUTO -> for (i in 0..3) { bar(c, r.left + r.width() * (.06f + i * .235f), cy - m * .16f, r.width() * .17f, m * .16f, palette.ink); bar(c, r.left + r.width() * (.06f + i * .235f), cy + m * .1f, r.width() * .12f, m * .1f, palette.muted) }
             Block.BUSSOLA -> text("NE", m * .5f, palette.ink)
             Block.APP -> for (i in 0..3) { p.color = if (i == 0) palette.accent else palette.muted; c.drawCircle(r.left + r.width() * (i + .5f) / 4, cy, m * .26f, p) }
             Block.WIDGET -> text("Widget", m * .28f, palette.muted)

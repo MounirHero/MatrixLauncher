@@ -12,7 +12,11 @@ Launcher per autoradio Android con Android Auto e CarPlay senza fili, di InsideM
 - Nove interfacce con anteprima, fatte di blocchi che si spostano e si ridimensionano
 - Dieci temi in versione chiara, scura e AMOLED, con cambio automatico a orario o con alba e tramonto
 - Mappa OpenStreetMap nascosta, in una parte dello schermo o a schermo intero
-- Velocità GPS in cinque stili, computer di viaggio, bussola, avviso di velocità
+- Velocità in cinque stili, computer di viaggio, bussola, avviso di velocità, limiti della strada da OpenStreetMap
+- Svolte di Android Auto nella schermata principale
+- Dati dell'auto via OBD2 (ELM327 Bluetooth, Bluetooth LE o Wi-Fi), avvisi e diagnosi con codici spiegati in italiano
+- Tasti del volante personalizzabili, anche con pressione lunga
+- Vista dall'alto con quattro telecamere e calibrazione guidata, se Android vede le telecamere
 - Widget delle app installate, pacchetti di icone, maschere, sfondi normali e animati
 - Android Auto wireless con collegamento automatico; CarPlay wireless con un certificato MFi proprio
 - Mappa e aggiornamenti scaricati tramite il telefono durante Android Auto
@@ -38,7 +42,10 @@ Servono JDK 17 o successivo, Android SDK 36 e NDK 29.0.14206865.
 
 ## Sicurezza e privacy
 
-- Il ponte sul telefono risponde solo alla rete locale e fornisce solo tasselli della mappa e versioni di questa app.
+- Il ponte sul telefono risponde solo alla rete locale e fornisce solo tasselli della mappa, limiti di velocità e versioni di questa app.
+- I limiti si chiedono a overpass-api.de per riquadri di circa un chilometro, che restano salvati sull'autoradio. Si spengono in "Velocità e mappa".
+- Il servizio di accessibilità riceve solo i tasti e non può leggere lo schermo.
+- I dati OBD2 e il telaio restano sull'autoradio. L'app legge soltanto, tranne "Cancella codici", che chiede conferma.
 - Un aggiornamento viene installato solo se l'impronta, la firma e il numero di versione sono giusti.
 - Delle notifiche viene letta solo quella di navigazione di Google Maps.
 

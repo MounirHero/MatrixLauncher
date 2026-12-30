@@ -1,5 +1,14 @@
 # Novità
 
+## 0.3.0
+
+- Svolte di Android Auto nella schermata principale, con distanza, strada e ora di arrivo
+- OBD2: valori in tempo reale, avvisi su temperatura e batteria, diagnosi, codici spiegati, cancellazione con conferma
+- Limiti di velocità da OpenStreetMap, con tachimetro rosso oltre la soglia scelta
+- Tasti del volante personalizzabili, pressione breve e lunga
+- Telecamere: assegnazione, ritaglio delle immagini combinate, calibrazione e vista dall'alto
+- Gli avvisi stanno sotto i blocchi e non ne coprono più nessuno
+
 ## 0.2.0
 
 - Sei interfacce nuove (Essenziale, Diviso, Panorama, Rally, Classico, Bacheca), tutte con anteprima

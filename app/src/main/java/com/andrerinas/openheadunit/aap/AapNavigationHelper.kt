@@ -114,6 +114,7 @@ class AapNavigationHelper(
             publish(
                 overlayNavigation
             )
+            com.insidematrix.launcher.AaTurns.publish(overlayNavigation, prepared.estimatedArrival)
         }
         val intent = NavigationUpdateIntent(
             distanceMeters = prepared.distanceMeters,
