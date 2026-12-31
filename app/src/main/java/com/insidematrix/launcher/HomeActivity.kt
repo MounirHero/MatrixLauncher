@@ -152,7 +152,7 @@ class HomeActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
         started = true
         if (editRequested) { editRequested = false; editing = true; dirty = true }
         try { host.startListening() } catch (e: Exception) { }
-        if (dirty) build() else { map?.start(); wallpaper?.resume() }
+        if (dirty) build() else { map?.start(); map?.refreshMarker(); wallpaper?.resume() }
         gps.start(); playing.start(); showTrack()
         ui.post(tick)
         AutoLink.arm(this)

@@ -96,10 +96,10 @@ android {
         applicationId = "com.insidematrixdev.carlauncher"
         minSdk = 23
         targetSdk = 36
-        versionCode = (project.findProperty("testCode") as String?)?.toInt() ?: 4
+        versionCode = (project.findProperty("testCode") as String?)?.toInt() ?: 5
         // Only for trying the in-app update against a local server.
         buildConfigField("String", "UPDATE_URL", "\"${project.findProperty("updateUrl") ?: ""}\"")
-        versionName = (project.findProperty("testName") as String?) ?: "0.4.0"
+        versionName = (project.findProperty("testName") as String?) ?: "0.5.0"
         setProperty("archivesBaseName", "${applicationId}_${versionName}")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         multiDexEnabled = true

@@ -105,6 +105,8 @@ class Prefs(context: Context) {
     var mapNorth: Boolean get() = sp.getBoolean("mapNorth", false); set(v) = put("mapNorth", v)
     var mapZoom: Int get() = sp.getInt("mapZoom", 17); set(v) = put("mapZoom", v)
     var mapButton: Boolean get() = sp.getBoolean("mapButton", true); set(v) = put("mapButton", v)
+    /** The vehicle shown on the map as the position marker. */
+    var ride: Ride get() = sp.getString("ride", null)?.let { n -> Ride.values().firstOrNull { it.name == n } } ?: Ride.FRECCIA; set(v) = put("ride", v.name)
 
     var showLimit: Boolean get() = sp.getBoolean("showLimit", true); set(v) = put("showLimit", v)
     /** Km/h above the road's limit that turn the speed red; -1 is off. */

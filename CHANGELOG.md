@@ -1,5 +1,10 @@
 # Novità
 
+## 0.5.0
+
+- Segnalino della mappa personalizzabile: 34 mezzi tra cui scegliere (auto, camion, moto, razzo, UFO, barca, trattore, muletto e altri), colorato col tema dell'interfaccia
+- Movimento sulla mappa fluido: la posizione scorre a ogni fotogramma seguendo strada e direzione, senza più scatti, con rotazione morbida
+
 ## 0.4.0
 
 - Nuova calibrazione delle telecamere 360: ricerca automatica dei segni, calcolo delle quattro telecamere insieme, controllo della precisione, correzione con lente, ritocchi a mano, ritorno alla calibrazione precedente

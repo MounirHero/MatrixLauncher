@@ -169,6 +169,7 @@ class CustomizeActivity : AppCompatActivity() {
         }
         options("Orologio", ClockKind.values(), prefs.clock, { it.title }) { prefs.clock = it }
         options("Orientamento della mappa", arrayOf(false, true), prefs.mapNorth, { if (it) "Nord in alto" else "Segue la strada" }) { prefs.mapNorth = it }
+        wide("Mezzo sulla mappa: ${prefs.ride.title}") { pickRide() }
         slider("Zoom della mappa", 13, 19, prefs.mapZoom, "") { prefs.mapZoom = it }
         toggle("Mappa e aggiornamenti dal telefono", prefs.bridge) { prefs.bridge = it }
         note("Installa Matrix Launcher anche sul telefono e scegli “Il mio telefono”: durante Android Auto l’autoradio usa i suoi dati. Le zone già viste restano salvate e funzionano senza internet.")
@@ -290,6 +291,14 @@ class CustomizeActivity : AppCompatActivity() {
     }
 
     // ---- controls
+
+    private fun pickRide() {
+        val rides = Ride.values()
+        val labels = rides.map { "${it.group} · ${it.title}" }.toTypedArray()
+        AlertDialog.Builder(this).setTitle("Mezzo sulla mappa")
+            .setSingleChoiceItems(labels, rides.indexOf(prefs.ride)) { d, i -> prefs.ride = rides[i]; d.dismiss(); draw() }
+            .setNegativeButton("Annulla", null).show()
+    }
 
     private fun note(s: String) = body.addView(label(s, 17f, palette.muted, false, 6), lp(-1, -2).apply { bottomMargin = dp(20) })
     private fun title(s: String) = body.addView(label(s, 20f, palette.ink, true, 2), lp(-1, -2).apply { bottomMargin = dp(8) })
